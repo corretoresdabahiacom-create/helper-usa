@@ -8,7 +8,7 @@ const step = (n) => console.log('✓', n);
 
 (async () => {
   const email = `exp${Date.now()}@example.com`, pw = 'Sup3rSecret99';
-  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'Exp E2E', state: 'TX', city: 'Austin', language: 'en', accept_terms: true }) })).json();
+  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'Exp E2E', state: 'TX', city: 'Austin', language: 'en', accept_terms: true, accept_privacy: true }) })).json();
   await fetch(B + '/api/auth/verify-email', { method: 'POST', headers: H, body: JSON.stringify({ token: r.dev_token }) });
   const browser = await require('playwright')[process.env.BROWSER || 'chromium'].launch(process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } }); const p = await ctx.newPage();

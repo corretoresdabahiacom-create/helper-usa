@@ -11,7 +11,7 @@ const totp = (secret, offset = 0) => { const c = Math.floor(Date.now() / 30000) 
 
 (async () => {
   const email = `sec${Date.now()}@example.com`, pw = 'Sup3rSecret99';
-  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'Sec E2E', state: 'NY', city: 'Albany', language: 'en', accept_terms: true }) })).json();
+  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'Sec E2E', state: 'NY', city: 'Albany', language: 'en', accept_terms: true, accept_privacy: true }) })).json();
   await fetch(B + '/api/auth/verify-email', { method: 'POST', headers: H, body: JSON.stringify({ token: r.dev_token }) });
   const browser = await require('playwright')[process.env.BROWSER || 'chromium'].launch(process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } }); const p = await ctx.newPage();

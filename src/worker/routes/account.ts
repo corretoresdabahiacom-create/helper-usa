@@ -105,12 +105,19 @@ const OWNER_TABLES = [
   'helpers', 'helper_categories', 'helper_private', 'helper_job_history', 'projects', 'work_assignments', 'workdays',
   'financial_categories', 'receivables', 'receipts', 'expenses', 'expense_payments', 'helper_payments',
   'payment_allocations', 'cash_movements', 'accounting_adjustments', 'conversations', 'consent_records',
+  'support_requests', 'abuse_reports',
 ];
 /** GDPR/CCPA-style data export: everything the contractor owns, as JSON. */
 accountRoutes.get('/account/export', async (c) => {
   const u = c.get('user');
   const out: Record<string, unknown> = { exported_at: nowIso(c as any), account: { id: u.id, email: u.email, profile: u.profile } };
   for (const t of OWNER_TABLES) out[t] = (await c.env.DB.prepare(`SELECT * FROM ${t} WHERE owner_id = ?`).bind(u.id).all()).results;
+  out.invitations = (await c.env.DB.prepare('SELECT id, helper_id, expires_at, accepted_at, revoked_at, created_at FROM invitations WHERE owner_id = ?').bind(u.id).all()).results; // token hashes are never exported
+  out.message_attachments = (await c.env.DB.prepare('SELECT id, message_id, mime, size_bytes, created_at, expires_at FROM message_attachments WHERE owner_id = ?').bind(u.id).all()).results;
+  out.privacy_requests = (await c.env.DB.prepare('SELECT protocol, requester_type, helper_id, kind, details, status, response, due_at, created_at, closed_at FROM privacy_requests WHERE owner_id = ?').bind(u.id).all()).results;
+  out.notification_preferences = (await c.env.DB.prepare('SELECT email_enabled, message_alerts, payment_reminders FROM notification_preferences WHERE user_id = ?').bind(u.id).all()).results;
+  out.known_devices = (await c.env.DB.prepare('SELECT label, country, first_seen_at, last_seen_at FROM known_devices WHERE user_id = ?').bind(u.id).all()).results;
+  out.security_events = (await c.env.DB.prepare("SELECT action, created_at FROM audit_logs WHERE owner_id = ? AND scope = 'security' ORDER BY created_at").bind(u.id).all()).results;
   out.messages = (await c.env.DB.prepare('SELECT id, conversation_id, sender_type, body, original_language, created_at, expires_at FROM messages WHERE owner_id = ? AND expires_at > ? AND deleted_at IS NULL')
     .bind(u.id, nowIso(c as any)).all()).results;
   await audit(c as any, 'data', 'account_export').run();
@@ -135,6 +142,7 @@ accountRoutes.delete('/account', async (c) => {
     d('payment_allocations'), d('helper_payments'), d('workdays'), d('work_assignments'), d('receipts'), d('expense_payments'),
     d('receivables'), d('expenses'), d('projects'), d('accounting_adjustments'), d('cash_movements'), d('consent_records'),
     d('financial_categories'), d('helpers'),
+    db.prepare('UPDATE privacy_requests SET owner_id = NULL, helper_id = NULL, details = NULL WHERE owner_id = ?').bind(id), // keep protocol/kind/dates as proof of handling, unlinked from the person
     db.prepare("DELETE FROM audit_logs WHERE owner_id = ? AND scope IN ('financial','data')").bind(id),
     db.prepare('UPDATE audit_logs SET owner_id = NULL, actor_id = NULL WHERE owner_id = ?').bind(id), // keep minimal security metadata, unlinked
     db.prepare('DELETE FROM users WHERE id = ?').bind(id),

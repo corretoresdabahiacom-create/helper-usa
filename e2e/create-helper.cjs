@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const B = 'http://localhost:8787'; const H = { 'x-hc-csrf': '1', 'content-type': 'application/json', origin: B };
   const email = `e2f${Date.now()}@example.com`, pw = 'Sup3rSecret99';
-  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'E2E', state: 'FL', city: 'Miami', language: 'en', accept_terms: true }) })).json();
+  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'E2E', state: 'FL', city: 'Miami', language: 'en', accept_terms: true, accept_privacy: true }) })).json();
   await fetch(B + '/api/auth/verify-email', { method: 'POST', headers: H, body: JSON.stringify({ token: r.dev_token }) });
   const b = await require('playwright')[process.env.BROWSER || 'chromium'].launch(process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {}); const p = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push('pageerror ' + e.message)); p.on('response', x => { if (x.status() >= 400 && x.url().includes('/api/')) errs.push(x.status() + ' ' + x.url()); });

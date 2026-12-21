@@ -46,12 +46,12 @@ export function Login() {
 
 export function Register() {
   const { t, lang } = useI18n(); const { meta } = useSession();
-  const [f, setF] = useState({ email: '', password: '', full_name: '', business_name: '', state: 'TX', city: '', accept: false });
+  const [f, setF] = useState({ email: '', password: '', full_name: '', business_name: '', state: 'TX', city: '', accept: false, privacy: false });
   const [err, setErr] = useState<unknown>(null); const [done, setDone] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const set = (k: string, v: any) => setF((p) => ({ ...p, [k]: v })); const ts = useTurnstile();
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null);
-    try { const r = await post('/auth/register', { email: f.email, password: f.password, full_name: f.full_name, business_name: f.business_name || null, state: f.state, city: f.city, language: lang, accept_terms: f.accept, ...(ts.enabled ? { turnstile_token: ts.token } : {}) }); setDone(r.dev_token ?? ''); } catch (x) { setErr(x); ts.reset(); }
+    try { const r = await post('/auth/register', { email: f.email, password: f.password, full_name: f.full_name, business_name: f.business_name || null, state: f.state, city: f.city, language: lang, accept_terms: f.accept, accept_privacy: f.privacy, ...(ts.enabled ? { turnstile_token: ts.token } : {}) }); setDone(r.dev_token ?? ''); } catch (x) { setErr(x); ts.reset(); }
     setBusy(false);
   }
   if (done !== null) return <Frame title={t('auth.checkEmail')}><Alert kind="ok">{t('auth.verifySent')}</Alert>{done && <Alert kind="warn">DEV: <Link to={`/verify?token=${done}`}>{t('auth.verify')}</Link></Alert>}<Link to="/login">{t('auth.login')}</Link></Frame>;
@@ -66,7 +66,8 @@ export function Register() {
         </div>
         <Field label={t('auth.email')} id="em"><input id="em" type="email" required autoComplete="username" value={f.email} onChange={(e) => set('email', e.target.value)} /></Field>
         <Field label={t('auth.password')} hint={t('auth.pwHint')} id="pw"><input id="pw" type="password" required minLength={10} autoComplete="new-password" value={f.password} onChange={(e) => set('password', e.target.value)} /></Field>
-        <label style={{ display: 'flex', gap: '.5rem', fontWeight: 400 }}><input type="checkbox" required checked={f.accept} onChange={(e) => set('accept', e.target.checked)} /><span>{t('auth.accept')} <Link to="/legal/terms" target="_blank">{t('legal.terms')}</Link> / <Link to="/legal/privacy" target="_blank">{t('legal.privacy')}</Link></span></label>
+        <label style={{ display: 'flex', gap: '.5rem', fontWeight: 400 }}><input type="checkbox" required checked={f.accept} onChange={(e) => set('accept', e.target.checked)} /><span>{t('auth.accept')} <Link to="/legal/terms" target="_blank">{t('legal.terms')}</Link></span></label>
+        <label style={{ display: 'flex', gap: '.5rem', fontWeight: 400 }}><input type="checkbox" required checked={f.privacy} onChange={(e) => set('privacy', e.target.checked)} /><span>{t('auth.acceptPrivacy')} <Link to="/legal/privacy" target="_blank">{t('legal.privacy')}</Link></span></label>
         <ErrorBox error={err} />
         {ts.widget}<button disabled={busy || (ts.enabled && !ts.token)} style={{ marginTop: '.75rem' }}>{t('auth.register')}</button>
       </form>

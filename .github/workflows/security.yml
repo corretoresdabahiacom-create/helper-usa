@@ -1,0 +1,28 @@
+name: Security
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: '23 5 * * 1' }]
+permissions: { contents: read }
+jobs:
+  secrets-and-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Secret scan (tracked files)
+        run: npm run secret-scan
+      - name: Dependency audit (production, high+)
+        run: npm audit --omit=dev --audit-level=high
+  codeql:
+    # Code scanning is free for public repositories (or with GitHub Advanced Security). Skipped otherwise instead of failing.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with: { languages: javascript-typescript }
+      - uses: github/codeql-action/analyze@v3

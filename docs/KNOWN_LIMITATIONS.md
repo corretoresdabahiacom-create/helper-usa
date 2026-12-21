@@ -6,4 +6,5 @@
 5. Email needs Resend config; otherwise only dev tokens in non-production.
 6. Single currency per report; multi-currency conversion not supported.
 7. Legal pages are drafts. 2FA is optional for contractors (enforced for admins when TOTP_ENC_KEY is set), no passkeys/SSO; Turnstile works only once you add keys.
-8. D1 free-tier limits apply (see COSTS_AND_COMPETITORS.md).
+8. Hardening (2026-12): no RLS on D1 (owner scoping instead); PBKDF2 not Argon2id; no breached-password check; contractor MFA optional; lost-admin-MFA recovery is manual SQL; real D1 backup/restore and deployment untested; rate-limit keys hold raw IP/email ~48 h; no age gate; no consumer-billing flows exist.
+9. D1 free-tier limits apply (see COSTS_AND_COMPETITORS.md).

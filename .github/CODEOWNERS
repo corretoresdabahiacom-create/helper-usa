@@ -1,0 +1,8 @@
+# Security-sensitive paths need a review from the repository owner once branch protection is enabled (see docs/RUNBOOK.md).
+/migrations/            @corretoresdabahiacom-create
+/src/worker/routes/auth.ts      @corretoresdabahiacom-create
+/src/worker/routes/admin.ts     @corretoresdabahiacom-create
+/src/worker/core.ts     @corretoresdabahiacom-create
+/.github/               @corretoresdabahiacom-create
+/web/public/_headers    @corretoresdabahiacom-create
+/web/src/legal*.ts      @corretoresdabahiacom-create

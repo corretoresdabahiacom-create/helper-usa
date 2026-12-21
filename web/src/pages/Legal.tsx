@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useT } from '../i18n';
 
-const DOCS = ['terms', 'privacy', 'messaging', 'financial', 'aup'] as const;
+const DOCS = ['terms', 'privacy', 'messaging', 'financial', 'aup', 'cookies', 'rights'] as const;
 
 export function Legal() {
   const t = useT();

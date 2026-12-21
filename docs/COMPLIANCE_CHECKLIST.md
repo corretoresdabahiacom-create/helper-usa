@@ -6,4 +6,7 @@
 - [ ] 24h message deletion vs. backup/log retention (D1 Time Travel keeps history ~30 days: disclose or evaluate).
 - [ ] Financial: 1099 / sales tax / licensing questions are out of scope; CPA review of reports (package: `CPA_REVIEW_PACKAGE.md`).
 - [x] 2FA (optional TOTP) and optional Turnstile implemented; dependency audit clean on 2026-11-11.
-- [ ] Security: external pen test (brief: `PENTEST_BRIEF.md`), incident response plan, breach-notification process.
+- [ ] Security: external pen test (brief: `PENTEST_BRIEF.md`). Incident plan drafted (`INCIDENT_RESPONSE.md`): counsel to validate; the 3-business-day ANPD rule is a human process.
+- [ ] LGPD: fill controller/DPO placeholders, confirm legal bases, international transfer (Cloudflare US), age/minors policy (`DATA_MAP.md`).
+- [ ] Cookies: counsel to confirm that one strictly-necessary cookie needs no opt-in banner.
+- [ ] Enable GitHub branch protection, secret scanning, Dependabot, CodeQL if repo public (`RUNBOOK.md`).

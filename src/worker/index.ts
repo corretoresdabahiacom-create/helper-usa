@@ -9,6 +9,7 @@ import { reportRoutes } from './routes/reports';
 import { messageRoutes } from './routes/messages';
 import { portalRoutes } from './routes/portal';
 import { adminRoutes } from './routes/admin';
+import { privacyRoutes } from './routes/privacy';
 import { runMaintenance } from './services/messaging';
 
 export const app = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -27,6 +28,7 @@ app.route('/api/finance', financeRoutes);
 app.route('/api/reports', reportRoutes);
 app.route('/api/messages', messageRoutes);
 app.route('/api/admin', adminRoutes);
+app.route('/api/privacy', privacyRoutes);
 app.route('/api', accountRoutes); // MUST stay last: its auth middleware applies to everything registered after it
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));

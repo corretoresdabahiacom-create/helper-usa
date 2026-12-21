@@ -117,16 +117,28 @@ messageRoutes.get('/with/:helperId/export', async (c) => {
 
 // ── attachments (feature-flagged: needs an R2 bucket binding, which is not available without a payment method) ──
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+/** Content sniffing: the declared type must match the file's real signature (a renamed .exe/.html is rejected). */
+export function sniffMime(b: Uint8Array): string | null {
+  const at = (i: number, ...v: number[]) => v.every((x, k) => b[i + k] === x);
+  if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  if (at(0, 0x25, 0x50, 0x44, 0x46, 0x2d)) return 'application/pdf';
+  return null;
+}
 messageRoutes.post('/with/:helperId/attachments', async (c) => {
   if (!c.env.ATTACHMENTS) throw new HttpError(501, 'attachments_disabled');
   const h = await ownedHelper(c as any, c.req.param('helperId')); const block = canMessage(h as any); if (block) throw new HttpError(409, block);
+  if (Number(c.req.header('content-length') ?? 0) > 6 * 1024 * 1024) throw new HttpError(413, 'file_too_large'); // bound memory before parsing
   const form = await c.req.formData(); const file = form.get('file');
   if (!(file instanceof File)) throw new HttpError(400, 'validation_error', { issues: [{ path: 'file', code: 'required' }] });
   if (!ALLOWED_MIME.includes(file.type)) throw new HttpError(415, 'unsupported_media_type');
   if (file.size > 5 * 1024 * 1024) throw new HttpError(413, 'file_too_large');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (sniffMime(bytes) !== file.type) throw new HttpError(415, 'unsupported_media_type');
   const sent = await sendOne(c as any, h, String(form.get('body') ?? '').slice(0, 2000) || '(attachment)', c.get('user').profile.language, null);
   const key = `${uid(c as any)}/${sent.id}/${newId()}`;
-  await c.env.ATTACHMENTS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  await c.env.ATTACHMENTS.put(key, bytes, { httpMetadata: { contentType: file.type } });
   const aid = newId();
   await c.env.DB.prepare('INSERT INTO message_attachments (id, message_id, owner_id, storage_key, mime, size_bytes, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)').bind(aid, sent.id, uid(c as any), key, file.type, file.size, nowIso(c as any), sent.expires_at).run();
   return c.json({ id: aid, message_id: sent.id }, 201);

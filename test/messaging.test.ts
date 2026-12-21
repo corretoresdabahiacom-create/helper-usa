@@ -95,10 +95,10 @@ describe('admin & account lifecycle', () => {
     expect((await adm.call('GET', '/api/admin/metrics')).status).toBe(200);
     const target = env.DB.db.prepare('SELECT id FROM users WHERE id <> ? LIMIT 1').get(uid).id;
     expect((await adm.call('GET', `/api/admin/users/${target}/overview`)).status).toBe(403);
-    expect((await adm.call('POST', `/api/admin/users/${target}/access-grant`, { reason: 'Support ticket #42' })).status).toBe(201);
+    expect((await adm.call('POST', `/api/admin/users/${target}/access-grant`, { reason: 'Support ticket #42', password: 'Str0ngPassw0rd' })).status).toBe(201);
     expect((await adm.call('GET', `/api/admin/users/${target}/overview`)).status).toBe(200);
     expect(Object.keys((await adm.call('GET', `/api/admin/users/${target}/overview`)).json).sort()).toEqual(['expenses', 'helpers', 'projects', 'receivables']);
-    expect((await adm.call('POST', `/api/admin/users/${target}/status`, { status: 'suspended', reason: 'Abuse report confirmed' })).status).toBe(200);
+    expect((await adm.call('POST', `/api/admin/users/${target}/status`, { status: 'suspended', reason: 'Abuse report confirmed', password: 'Str0ngPassw0rd' })).status).toBe(200);
     expect((await c.call('GET', '/api/auth/me')).status).toBe(401);
   });
   it('account deletion requires password + confirmation and removes all tenant data', async () => {

@@ -182,4 +182,5 @@ No uses el servicio para acosar, enviar spam o amenazar a nadie, enviar mensajes
 Los administradores revisan las denuncias. Las infracciones pueden causar suspensión.`,
 };
 
-export const legal = { en, pt, es };
+import { extra } from './legal.extra';
+export const legal = { en: { ...en, ...extra.en }, pt: { ...pt, ...extra.pt }, es: { ...es, ...extra.es } };

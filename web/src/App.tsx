@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useI18n } from './i18n';
 import { useSession } from './session';
@@ -45,15 +45,24 @@ function Shell({ children }: { children: ReactNode }) {
         {NAV.map(([to, k, d]) => <NavLink key={to} to={to} end={to === '/'}><Icon d={d} /><span>{t(k)}</span></NavLink>)}
         {me?.is_admin && <NavLink to="/admin"><Icon d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /><span>{t('nav.admin')}</span></NavLink>}
       </nav>
-      <div className="content grow"><main id="main" className="main">{children}<p className="footer-note">{t('common.disclaimer')} · <Link to="/legal/terms">{t('legal.terms')}</Link> · <Link to="/legal/privacy">{t('legal.privacy')}</Link></p></main></div>
+      <div className="content grow"><main id="main" className="main">{children}<p className="footer-note">{t('common.disclaimer')} · <Link to="/legal/terms">{t('legal.terms')}</Link> · <Link to="/legal/privacy">{t('legal.privacy')}</Link> · <Link to="/legal/cookies">{t('legal.cookies')}</Link></p></main></div>
     </div>
   );
+}
+
+/** Informational notice only: the app sets one strictly-necessary cookie and no tracking, so no opt-in is needed. Dismissal is a local convenience. */
+function CookieNotice() {
+  const { t } = useI18n(); const [shown, setShown] = useState(() => { try { return localStorage.getItem('hc_cookie_notice') !== '1'; } catch { return true; } });
+  if (!shown) return null;
+  return <div role="region" aria-label="Cookies" className="alert info" style={{ position: 'fixed', left: 8, right: 8, bottom: 8, zIndex: 50, display: 'flex', gap: '.75rem', alignItems: 'center', flexWrap: 'wrap', margin: 0 }}>
+    <span className="grow small">{t('cookie.notice')} <Link to="/legal/cookies">{t('cookie.more')}</Link></span>
+    <button type="button" className="small" onClick={() => { try { localStorage.setItem('hc_cookie_notice', '1'); } catch { /* ignore */ } setShown(false); }}>{t('cookie.ok')}</button></div>;
 }
 
 export function App() {
   const { me, loading } = useSession(); const loc = useLocation();
   if (loading) return <div className="auth"><Loading /></div>;
-  return (
+  return (<>
     <Routes>
       <Route path="/h/:token" element={<Portal />} />
       <Route path="/legal/:doc" element={<Legal />} />
@@ -81,5 +90,6 @@ export function App() {
         </>
       )}
     </Routes>
-  );
+    <CookieNotice />
+  </>);
 }

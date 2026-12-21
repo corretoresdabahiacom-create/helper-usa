@@ -16,3 +16,12 @@
 - Automated route audit: all >80 API routes reject unauthenticated calls except an explicit public list (`test/routes-auth.test.ts`).
 - Admins must have 2FA enabled to use `/api/admin/*` whenever the server has `TOTP_ENC_KEY` configured (otherwise admin works without it, because 2FA cannot be offered: set the key in production).
 - Not done: external penetration test (brief ready: `PENTEST_BRIEF.md`), no WebAuthn/passkeys, no SMS, no formal threat-model review, no WAF rules beyond Cloudflare defaults, no automated secret rotation. Do not claim certification.
+
+## Hardening phase additions (2026-12-15; see SECURITY_AUDIT.md)
+- Login answers are identical for unknown, wrong and locked accounts; progressive lockout (60 s→1 h) with a 24 h counter decay; per-IP, per-pair and per-email limits.
+- Password policy 10+ chars with common-word and email checks; reuse blocked; security emails for password/2FA/new-device (when email is configured).
+- Sessions: idle timeout 14 d (admin 2 h idle, 12 h absolute), device label + country only (raw User-Agent not stored), new-device detection, session revocation audited.
+- Admin: 2FA required and **fail-closed in production**; roles `super_admin`/`support`/`auditor`; password re-entry for suspend and access grant.
+- `audit_logs` immutable and kept ≥5 years by DB triggers; incident register append-only; alerts for failed-login bursts, bulk exports, admin bulk access, new roles, 2FA disabled.
+- Uploads verified by magic bytes. HSTS and COOP headers on static assets.
+- Rights requests with protocol and 15-day deadline for contractors and helpers.

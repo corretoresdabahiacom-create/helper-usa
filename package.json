@@ -17,7 +17,9 @@
     "db:migrate:prod": "wrangler d1 migrations apply DB --remote",
     "deploy:staging": "npm run build && wrangler deploy --env staging",
     "deploy": "npm run build && wrangler deploy",
-    "e2e": "bash e2e/run.sh"
+    "e2e": "bash e2e/run.sh",
+    "secret-scan": "node scripts/secret-scan.mjs",
+    "backup-drill": "node scripts/backup-drill.mjs"
   },
   "dependencies": {
     "hono": "^4.6.0",

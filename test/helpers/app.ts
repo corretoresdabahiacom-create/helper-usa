@@ -28,7 +28,7 @@ let n = 0;
 export async function signup(env: Env, over: Record<string, unknown> = {}) {
   const email = (over.email as string) ?? `user${++n}@example.com`;
   const c = client(env);
-  const reg = await c.call('POST', '/api/auth/register', { email, password: 'Str0ngPassw0rd', full_name: 'Test User', state: 'TX', city: 'Austin', accept_terms: true, ...over });
+  const reg = await c.call('POST', '/api/auth/register', { email, password: 'Str0ngPassw0rd', full_name: 'Test User', state: 'TX', city: 'Austin', accept_terms: true, accept_privacy: true, ...over });
   if (reg.status >= 300) throw new Error(`register failed ${reg.status} ${JSON.stringify(reg.json)}`);
   const token = reg.json.dev_token;
   if (token) await c.call('POST', '/api/auth/verify-email', { token });

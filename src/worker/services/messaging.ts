@@ -38,15 +38,22 @@ export async function expireMessages(env: Env, now: Date) {
   return { messages_expired: r.meta.changes ?? 0, translations_removed: tr.meta.changes ?? 0, attachments_deleted: atts.length - attFailed, attachments_failed: attFailed };
 }
 
+import { evaluateAlerts } from './alerts';
 export async function runMaintenance(env: Env, now: Date) {
   const db = env.DB; const id = newId(); const started = now.toISOString();
   await db.prepare('INSERT INTO job_runs (id, job, started_at) VALUES (?,?,?)').bind(id, 'maintenance', started).run();
   try {
     const exp = await expireMessages(env, now);
     const rl = await db.prepare('DELETE FROM rate_limits WHERE (window_start < ? AND window_start > 10000000) OR window_start < ?').bind(Math.floor(now.getTime() / 60000) - 2880, Math.floor(now.getTime() / 3_600_000) - 48).run().catch(() => null);
-    const se = await db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(new Date(now.getTime() - 7 * 86_400_000).toISOString()).run();
+    const cut7 = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+    const se = await db.prepare('DELETE FROM sessions WHERE expires_at < ? OR revoked_at < ?').bind(cut7, cut7).run();
+    const cut2y = new Date(now.getTime() - 730 * 86_400_000).toISOString();
+    const sr = await db.prepare("DELETE FROM support_requests WHERE status = 'closed' AND created_at < ?").bind(cut2y).run();
+    const cut5y = new Date(now.getTime() - 5 * 365 * 86_400_000).toISOString();
+    const al = await db.prepare('DELETE FROM security_alerts WHERE created_at < ?').bind(cut5y).run();
+    const alerts = await evaluateAlerts(env, now);
     const et = await db.prepare('DELETE FROM email_tokens WHERE expires_at < ?').bind(started).run();
-    const details = { ...exp, sessions_purged: se.meta.changes, email_tokens_purged: et.meta.changes, rate_limits_purged: rl?.meta.changes ?? 0 };
+    const details = { ...exp, sessions_purged: se.meta.changes, support_purged: sr.meta.changes, alerts_purged: al.meta.changes, alerts_created: alerts, email_tokens_purged: et.meta.changes, rate_limits_purged: rl?.meta.changes ?? 0 };
     await db.prepare('UPDATE job_runs SET finished_at = ?, ok = 1, details = ? WHERE id = ?').bind(new Date().toISOString(), JSON.stringify(details), id).run();
     return details;
   } catch (e) {

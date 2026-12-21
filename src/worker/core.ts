@@ -144,8 +144,50 @@ export async function sha256Hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', enc.encode(s));
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-export function passwordStrongEnough(p: string) {
-  return p.length >= 10 && p.length <= 200 && /[A-Za-z]/.test(p) && /\d/.test(p);
+/** Most-guessed password stems (letters only, lower-case). A password whose letters reduce to one of these is rejected even with digits/symbols added. */
+const COMMON_STEMS = new Set([
+  'password', 'passw', 'pass', 'qwerty', 'qwertyuiop', 'azerty', 'letmein', 'welcome', 'admin', 'administrator', 'iloveyou', 'abc', 'abcdef', 'abcdefgh',
+  'football', 'baseball', 'monkey', 'dragon', 'master', 'login', 'princess', 'sunshine', 'superman', 'batman', 'trustno', 'trustnoone', 'shadow', 'michael',
+  'jordan', 'hunter', 'ranger', 'freedom', 'whatever', 'starwars', 'computer', 'internet', 'secret', 'changeme', 'default', 'guest', 'root', 'test', 'testing',
+  'senha', 'senhasenha', 'mudar', 'brasil', 'flamengo', 'corinthians', 'amor', 'teamo', 'contrasena', 'contrasenia', 'hola', 'holamundo', 'bienvenido',
+  'helper', 'helperconnect', 'contractor', 'construction', 'mexico', 'america', 'usa', 'lakers', 'cowboys', 'yankees', 'asdfgh', 'asdfghjkl', 'zxcvbn', 'zxcvbnm',
+]);
+export type PasswordProblem = 'too_short' | 'too_long' | 'needs_letter_and_digit' | 'too_common' | 'repetitive' | 'contains_email';
+export function passwordProblem(p: string, email?: string): PasswordProblem | null {
+  if (p.length < 10) return 'too_short';
+  if (p.length > 200) return 'too_long';
+  if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return 'needs_letter_and_digit';
+  if (new Set(p).size <= 3) return 'repetitive';
+  const stem = p.toLowerCase().replace(/[^a-z]/g, '');
+  if (COMMON_STEMS.has(stem)) return 'too_common';
+  const local = (email ?? '').split('@')[0]?.toLowerCase().replace(/[^a-z0-9]/g, '') ?? '';
+  if (local.length >= 4 && p.toLowerCase().replace(/[^a-z0-9]/g, '').includes(local)) return 'contains_email';
+  return null;
+}
+export const passwordStrongEnough = (p: string, email?: string) => passwordProblem(p, email) === null;
+
+/** Progressive lockout: 5 fails → 1 min, 8 → 5 min, 10 → 15 min, 15 → 1 h. Counter decays after 24 h without failures (see login). */
+export function lockSeconds(fails: number): number {
+  if (fails >= 15) return 3600;
+  if (fails >= 10) return 900;
+  if (fails >= 8) return 300;
+  if (fails >= 5) return 60;
+  return 0;
+}
+
+// ───── device description (coarse, proportional: no IMEI, no canvas/font fingerprinting, no IP stored) ─────
+export function describeDevice(ua: string): { browser: string; os: string; label: string } {
+  const u = ua || '';
+  const browser = /Edg(e|A|iOS)?\//.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox'
+    : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+  const os = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad|iPod/.test(u) ? 'iOS'
+    : /Mac OS X|Macintosh/.test(u) ? 'macOS' : /CrOS/.test(u) ? 'ChromeOS' : /Linux/.test(u) ? 'Linux' : 'Unknown OS';
+  return { browser, os, label: `${browser} · ${os}` };
+}
+/** Cloudflare's coarse country code, or null. Only the 2-letter country is kept (disclosed in the privacy notice). */
+export function requestCountry(c: { req: { header(n: string): string | undefined } }): string | null {
+  const v = (c.req.header('cf-ipcountry') ?? '').toUpperCase();
+  return /^[A-Z]{2}$/.test(v) && v !== 'XX' && v !== 'T1' ? v : null;
 }
 
 // ───── rate limiting (fixed window in D1) ─────

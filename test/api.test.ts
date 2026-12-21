@@ -11,7 +11,7 @@ describe('auth & security', () => {
     expect((await anon.call('GET', '/api/helpers')).status).toBe(401);
     expect((await anon.call('POST', '/api/auth/login', { email: 'a@b.co', password: 'x' }, { headers: { 'x-hc-csrf': '0' } })).status).toBe(403);
     const { email } = await signup(env);
-    const again = await anon.call('POST', '/api/auth/register', { email, password: 'Str0ngPassw0rd', full_name: 'Dup', state: 'TX', city: 'Austin', accept_terms: true });
+    const again = await anon.call('POST', '/api/auth/register', { email, password: 'Str0ngPassw0rd', full_name: 'Dup', state: 'TX', city: 'Austin', accept_terms: true, accept_privacy: true });
     expect(again.status).toBe(201);
     expect(again.json.dev_token).toBeUndefined();
     const bad1 = await anon.call('POST', '/api/auth/login', { email, password: 'wrongpass1' });
@@ -20,7 +20,7 @@ describe('auth & security', () => {
     expect(bad1.json).toEqual(bad2.json);
   });
   it('rejects weak passwords and stores no plaintext', async () => {
-    const r = await client(env).call('POST', '/api/auth/register', { email: 'w@example.com', password: 'short', full_name: 'W W', state: 'TX', city: 'Austin', accept_terms: true });
+    const r = await client(env).call('POST', '/api/auth/register', { email: 'w@example.com', password: 'short', full_name: 'W W', state: 'TX', city: 'Austin', accept_terms: true, accept_privacy: true });
     expect(r.status).toBe(400);
     await signup(env, { email: 'p@example.com' });
     const row = env.DB.db.prepare("SELECT password_hash FROM users WHERE email='p@example.com'").get();
@@ -36,7 +36,7 @@ describe('auth & security', () => {
   });
   it('sets hardened headers and an HttpOnly SameSite=Strict cookie', async () => {
     const c = client(env); const email = 'h@example.com';
-    const reg = await c.call('POST', '/api/auth/register', { email, password: 'Str0ngPassw0rd', full_name: 'H H', state: 'TX', city: 'Austin', accept_terms: true });
+    const reg = await c.call('POST', '/api/auth/register', { email, password: 'Str0ngPassw0rd', full_name: 'H H', state: 'TX', city: 'Austin', accept_terms: true, accept_privacy: true });
     await c.call('POST', '/api/auth/verify-email', { token: reg.json.dev_token });
     const l = await c.call('POST', '/api/auth/login', { email, password: 'Str0ngPassw0rd' });
     const sc = l.res.headers.get('set-cookie')!;

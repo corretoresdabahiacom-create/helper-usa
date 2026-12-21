@@ -78,13 +78,16 @@ describe('two-factor login flow', () => {
     await c.call('POST', '/api/auth/2fa/enable', { code: await totpAt(s.json.secret, T0) });
     let last = 0;
     for (let i = 0; i < 11; i++) { env.CLOCK_OVERRIDE = iso(T0 + i * 1000); last = (await client(env).call('POST', '/api/auth/login', { email, password: 'Str0ngPassw0rd', code: '999999' }, { headers: { 'cf-connecting-ip': `10.0.0.${i}` } })).status; }
-    expect([401, 429]).toContain(last); expect(last).toBe(429);
+    expect(last).toBe(401); // generic: a locked account answers exactly like a wrong password (no enumeration)
+    env.CLOCK_OVERRIDE = iso(T0 + 12_000);
+    const locked = await client(env).call('POST', '/api/auth/login', { email, password: 'Str0ngPassw0rd' }, { headers: { 'cf-connecting-ip': '10.9.9.9' } });
+    expect(locked.status).toBe(401); expect(locked.json.error).toBe('invalid_credentials'); // would be totp_required if not locked
   });
 });
 
 describe('Turnstile', () => {
   afterEach(() => vi.unstubAllGlobals());
-  const reg = (env: any, extra = {}) => client(env).call('POST', '/api/auth/register', { email: `t${Math.random()}@example.com`, password: 'Str0ngPassw0rd', full_name: 'Tee Test', state: 'TX', city: 'Austin', accept_terms: true, ...extra });
+  const reg = (env: any, extra = {}) => client(env).call('POST', '/api/auth/register', { email: `t${Math.random()}@example.com`, password: 'Str0ngPassw0rd', full_name: 'Tee Test', state: 'TX', city: 'Austin', accept_terms: true, accept_privacy: true, ...extra });
   it('is a no-op when not configured', async () => { expect((await reg(makeEnv())).status).toBe(201); });
   it('requires a valid token when configured (fail closed)', async () => {
     const env = makeEnv({ TURNSTILE_SECRET: 's', TURNSTILE_SITE_KEY: 'k' });

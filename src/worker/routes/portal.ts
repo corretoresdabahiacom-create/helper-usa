@@ -4,6 +4,7 @@ import { type Ctx, clientIp, HttpError, iso, lang3, newId, parseBody, rateLimit,
 import { ensureConversation, expiresFor, visibleMessagesSql } from '../services/messaging';
 import { exportLines } from './messages';
 import { textToPdf } from '../services/pdf';
+import { createPrivacyRequest, PRIVACY_KINDS } from './privacy';
 
 /** Helper portal: no accounts. Access = hashed, expiring, revocable invitation token; sees only their own private thread with ONE contractor. */
 export const portalRoutes = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -60,4 +61,13 @@ portalRoutes.get('/:token/export', async (c) => {
   await c.env.DB.prepare('INSERT INTO message_exports (id, owner_id, conversation_id, format, requested_by, message_count, created_at) VALUES (?,?,?,?,?,?,?)').bind(newId(), inv.owner_id, conv, format, 'helper', count, now).run();
   const h = { 'content-disposition': `attachment; filename="conversation.${format}"`, 'cache-control': 'no-store' };
   return format === 'pdf' ? new Response(textToPdf('Helper Connect - Conversation', lines).buffer as ArrayBuffer, { headers: { ...h, 'content-type': 'application/pdf' } }) : new Response(lines.join('\n'), { headers: { ...h, 'content-type': 'text/plain; charset=utf-8' } });
+});
+
+/** A helper asks (via their private link) to access, correct, block or delete the data the contractor holds about them. Goes to the contractor, who is the controller of that data. */
+portalRoutes.post('/:token/privacy-request', async (c) => {
+  const { inv } = await resolve(c);
+  const b = await parseBody(c as any, z.object({ kind: z.enum(PRIVACY_KINDS), details: z.string().trim().max(2000).optional() }));
+  await rateLimit(c as any, 'portal_privacy', inv.id, 5, 86400);
+  const r = await createPrivacyRequest(c as any, { owner: inv.owner_id, type: 'helper', helperId: inv.helper_id, kind: b.kind, details: b.details || null });
+  return c.json({ protocol: r.protocol, due_at: r.due_at }, 201);
 });

@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const B = process.env.BASE_URL || 'http://localhost:8787';
 const H = { 'x-hc-csrf': '1', 'content-type': 'application/json', origin: B };
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const PAGES = ['/', '/helpers', '/helpers/new', '/schedule', '/schedule/new', '/schedule/pay', '/projects', '/money', '/money/expenses', '/reports', '/messages', '/settings', '/legal/terms'];
+const PAGES = ['/', '/helpers', '/helpers/new', '/schedule', '/schedule/new', '/schedule/pay', '/projects', '/money', '/money/expenses', '/reports', '/messages', '/settings', '/legal/terms', '/legal/cookies', '/legal/rights'];
 const WIDTHS = [[390, 844], [768, 1024], [1280, 800]];
 
 (async () => {
   const email = `a11y${Date.now()}@example.com`, pw = 'Sup3rSecret99';
-  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'A11y E2E', state: 'CA', city: 'Fresno', language: 'en', accept_terms: true }) })).json();
+  const r = await (await fetch(B + '/api/auth/register', { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw, full_name: 'A11y E2E', state: 'CA', city: 'Fresno', language: 'en', accept_terms: true, accept_privacy: true }) })).json();
   await fetch(B + '/api/auth/verify-email', { method: 'POST', headers: H, body: JSON.stringify({ token: r.dev_token }) });
   const browser = await require('playwright')[process.env.BROWSER || 'chromium'].launch(process.env.CHROMIUM_PATH && !process.env.BROWSER ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const found = new Map(); let overflow = [];

@@ -6,7 +6,7 @@ import { client, makeEnv } from './helpers/app';
 const PUBLIC = new Set([
   'GET /api/health', 'GET /api/meta',
   'POST /api/auth/register', 'POST /api/auth/verify-email', 'POST /api/auth/login', 'POST /api/auth/forgot-password', 'POST /api/auth/reset-password', 'POST /api/auth/logout',
-  'GET /api/portal/:token', 'POST /api/portal/:token/messages', 'POST /api/portal/:token/opt-out', 'GET /api/portal/:token/export',
+  'GET /api/portal/:token', 'POST /api/portal/:token/messages', 'POST /api/portal/:token/opt-out', 'GET /api/portal/:token/export', 'POST /api/portal/:token/privacy-request',
 ]);
 
 describe('every API route requires authentication unless explicitly public', () => {
