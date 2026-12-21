@@ -23,7 +23,7 @@ jobs:
       - name: Refuse placeholder D1 id
         if: steps.gate.outputs.go == 'true'
         run: if grep -q REPLACE_WITH_YOUR_D1_DATABASE_ID wrangler.toml; then echo "::error::wrangler.toml still has the placeholder database_id"; exit 1; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.gate.outputs.go == 'true'
         with: { node-version: 22 }
       - if: steps.gate.outputs.go == 'true'
