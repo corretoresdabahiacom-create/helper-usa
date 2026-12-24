@@ -15,7 +15,7 @@ run_worker_first = ["/api/*"]
 
 [vars]
 ENVIRONMENT = "production"
-# APP_ORIGIN = "https://helper-connect.<your-subdomain>.workers.dev"  (set after first deploy)
+APP_ORIGIN = "https://helper-usa.corretoresdabahia-com.workers.dev"
 # MAX_BULK_RECIPIENTS = "50"
 
 [[d1_databases]]
