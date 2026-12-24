@@ -16,8 +16,8 @@ ENVIRONMENT = "production"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "helper-connect"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"   # npx wrangler d1 create helper-connect
+database_name = "helper-connect-db"
+database_id = "85c1ec02-e98a-4cf4-a4e3-d8ec67daa17b"   # npx wrangler d1 create helper-connect
 migrations_dir = "migrations"
 
 [triggers]
