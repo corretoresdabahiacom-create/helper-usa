@@ -56,3 +56,29 @@ Unreviewed legal drafts; no pen test; not deployed so production configuration i
 
 ## 6. Indicators and audit plan
 Track: failed-login rate, lockouts, open alerts age, privacy-request on-time %, 2FA adoption among admins (target 100%), dependency vulnerabilities, time to rotate secrets, restore-test date. Audit plan: weekly alerts; monthly audit/roles review; quarterly restore + access review + tabletop; yearly pen test and legal review.
+
+
+## Teste de invasão interno automatizado (2026-12-24)
+
+Script reproduzível: `node scripts/pentest.mjs [http://localhost:8787]` (recusa alvos não locais). Roda contra o Worker real (workerd local) com um tenant vítima (A), um atacante (B) e requisições anônimas. **Não substitui um pentest externo de terceiros.**
+
+| Classe | Verificações | Resultado |
+|---|---|---|
+| Rotas sem login (todos os métodos) | 125 | Bloqueado (401/403/404/405), sem stack trace |
+| IDOR/BOLA entre tenants (leitura, edição, exclusão, pagamento, estorno, mensagens, exportação) | ~50 | Bloqueado (404) |
+| Mass assignment / escalada (role, status, owner_id, email) | 10 | Bloqueado |
+| CSRF / CORS / Origin / text/plain | 6 | Bloqueado após correção 1 |
+| SQLi / XSS / JSON malformado / corpo grande | 50+ | Bloqueado; parâmetros de data agora validados (correção 2) |
+| Sessão, cookies, enumeração, brute force, reset/verify tokens | 15 | Bloqueado |
+| Portal do ajudante (token inválido, rate limit, isolamento) | 10 | Bloqueado |
+| Arquivos expostos (.dev.vars, .git, src, traversal) | 15 | Bloqueado |
+| Corridas (12 pagamentos paralelos), valores negativos/NaN/overflow | 20 | Bloqueado, sem pagamento a mais |
+
+Resultado final: **310 ataques, 0 bem-sucedidos**.
+
+Achados na 1ª execução e correção:
+1. **Baixo – CSRF por `text/plain`:** corpo de qualquer Content-Type era interpretado como JSON. Corrigido em `csrfGuard`: mutações só aceitam `application/json` ou `multipart/form-data` (415). O cabeçalho `X-HC-CSRF` e o Origin já impediam exploração prática; agora há defesa em camadas.
+2. **Baixo – datas de consulta sem validação:** `from`/`to` eram ecoados na resposta. Agora `qDate()` valida AAAA-MM-DD (400). Não havia SQL injection (parâmetros sempre via bind).
+3. Quatro alertas iniciais eram falsos positivos do próprio script (normalização de URL, limite de taxa de 120, ordem 401/404, bulk sem vazamento) e o script foi ajustado.
+
+Testes de regressão em `test/hardening.test.ts` (suíte: 104/104). Não testado: carga/DoS real, upload R2 (desligado localmente), 2FA ao vivo, infraestrutura Cloudflare em produção.

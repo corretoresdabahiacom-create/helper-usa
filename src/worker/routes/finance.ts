@@ -4,7 +4,7 @@ import { allocate } from '../../shared/money';
 import { addDays, addMonths, addYears, PERIOD_KINDS, previousPeriod, resolvePeriod, type Period, type PeriodKind } from '../../shared/dates';
 import {
   audit, auditStmt, currencyCode, dateStr, HttpError, mapDbError, moneyStr, newId, notFound, nowIso, optText, parseBody, payMethod,
-  shortText, todayOf, uid, type Ctx, type Env, type Vars,
+  shortText, todayOf, uid, type Ctx, type Env, type Vars, qDate,
 } from '../core';
 import { requireAuth } from './auth';
 import { buildCashFlow, buildDre, expStatusSql, monthlySeries, recvStatusSql, type Basis } from '../services/finance';
@@ -20,7 +20,7 @@ export function periodFromQuery(c: Ctx): Period {
   const q = c.req.query();
   const kind = (q.period ?? 'this_month') as PeriodKind;
   if (!PERIOD_KINDS.includes(kind)) throw new HttpError(400, 'invalid_period');
-  try { return resolvePeriod(kind, todayOf(c), { from: q.from, to: q.to }); } catch { throw new HttpError(400, 'invalid_period'); }
+  try { return resolvePeriod(kind, todayOf(c), { from: qDate(q.from), to: qDate(q.to) }); } catch { throw new HttpError(400, 'invalid_period'); }
 }
 
 // ───────────────────────── Categories ─────────────────────────
@@ -98,8 +98,8 @@ financeRoutes.get('/receivables', async (c) => {
   const w = ['r.owner_id = ?']; const a: unknown[] = [uid(c as any)];
   if (q.customer) { w.push("r.customer LIKE ? ESCAPE '\\'"); a.push(`%${q.customer.replace(/[\\%_]/g, (m) => '\\' + m)}%`); }
   if (q.project_id) { w.push('r.project_id = ?'); a.push(q.project_id); }
-  if (q.from) { w.push('r.issue_date >= ?'); a.push(q.from); }
-  if (q.to) { w.push('r.issue_date <= ?'); a.push(q.to); }
+  if (qDate(q.from)) { w.push('r.issue_date >= ?'); a.push(qDate(q.from)); }
+  if (qDate(q.to)) { w.push('r.issue_date <= ?'); a.push(qDate(q.to)); }
   if (q.due_from) { w.push('r.due_date >= ?'); a.push(q.due_from); }
   if (q.due_to) { w.push('r.due_date <= ?'); a.push(q.due_to); }
   const status = recvStatusSql('r');
@@ -279,8 +279,8 @@ financeRoutes.post('/expenses', async (c) => {
 financeRoutes.get('/expenses', async (c) => {
   const q = c.req.query(); const today = todayOf(c as any);
   const w = ['e.owner_id = ?']; const a: unknown[] = [uid(c as any)];
-  if (q.from) { w.push('e.expense_date >= ?'); a.push(q.from); }
-  if (q.to) { w.push('e.expense_date <= ?'); a.push(q.to); }
+  if (qDate(q.from)) { w.push('e.expense_date >= ?'); a.push(qDate(q.from)); }
+  if (qDate(q.to)) { w.push('e.expense_date <= ?'); a.push(qDate(q.to)); }
   if (q.category_id) { w.push('e.category_id = ?'); a.push(q.category_id); }
   if (q.project_id) { w.push('e.project_id = ?'); a.push(q.project_id); }
   if (q.payee) { w.push("e.payee LIKE ? ESCAPE '\\'"); a.push(`%${q.payee.replace(/[\\%_]/g, (m) => '\\' + m)}%`); }

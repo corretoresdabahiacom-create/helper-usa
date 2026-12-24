@@ -14,3 +14,7 @@ CI (GitHub Actions, run 2026-11-12): `test` + `e2e` all green on Chromium, Firef
 Not covered: Turnstile widget in the browser (needs real Cloudflare keys; server side is unit-tested), 24h expiry in the browser (covered by API tests with a clock override), attachments/translation (disabled), tablet/desktop widths, Firefox/Safari, accessibility audit.
 
 Hardening phase (2026-12-21): E2E re-run locally on Chromium, all scripts OK, axe 0 violations including `/settings`, `/legal/cookies`, `/legal/rights`. `npm audit` 0, secret scan clean, local backup drill OK. Details: `SECURITY_AUDIT.md`.
+
+
+## Pentest interno (2026-12-24)
+`node scripts/pentest.mjs`: 310 ataques, 0 bem-sucedidos após 2 correções de baixa severidade. Vitest 104/104, E2E ALL OK. Detalhes em `docs/SECURITY_AUDIT.md`.

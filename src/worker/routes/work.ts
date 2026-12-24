@@ -5,7 +5,7 @@ import { centsToDecimalString, mulCents } from '../../shared/money';
 import { addDays } from '../../shared/dates';
 import {
   audit, auditStmt, currencyCode, dateStr, HttpError, mapDbError, moneyStr, newId, notFound, nowIso, optText, parseBody, parseWith,
-  payMethod, shortText, todayOf, uid, type Ctx, type Env, type Vars,
+  payMethod, shortText, todayOf, uid, type Ctx, type Env, type Vars, qDate,
 } from '../core';
 import { requireAuth } from './auth';
 import { ownedHelper } from './helpers';
@@ -264,7 +264,7 @@ workRoutes.post('/workdays/bulk-status', async (c) => {
 
 workRoutes.get('/workdays', async (c) => {
   const q = c.req.query(); const w = ['w.owner_id = ?']; const a: unknown[] = [uid(c as any)];
-  const from = q.from ?? addDays(todayOf(c as any), -7); const to = q.to ?? addDays(todayOf(c as any), 30);
+  const from = qDate(q.from) ?? addDays(todayOf(c as any), -7); const to = qDate(q.to) ?? addDays(todayOf(c as any), 30);
   w.push('w.work_date BETWEEN ? AND ?'); a.push(from, to);
   if (q.helper_id) { w.push('w.helper_id = ?'); a.push(q.helper_id); }
   if (q.project_id) { w.push('w.project_id = ?'); a.push(q.project_id); }
@@ -279,7 +279,7 @@ workRoutes.get('/workdays', async (c) => {
 /** Individual helper calendar: scheduled / completed / canceled / absent / pending confirmation + payment status. */
 workRoutes.get('/calendar', async (c) => {
   const q = c.req.query(); const h = await ownedHelper(c as any, q.helper_id ?? '');
-  const from = q.from ?? addDays(todayOf(c as any), -30); const to = q.to ?? addDays(todayOf(c as any), 60);
+  const from = qDate(q.from) ?? addDays(todayOf(c as any), -30); const to = qDate(q.to) ?? addDays(todayOf(c as any), 60);
   const rows = await c.env.DB.prepare(
     `SELECT w.id, w.work_date, w.status, w.currency, w.daily_rate_cents, w.paid_cents, ${WD_AMOUNT} AS effective_cents, wa.job_name, wa.location
        FROM workdays w JOIN work_assignments wa ON wa.id = w.assignment_id AND wa.owner_id = w.owner_id
@@ -343,8 +343,8 @@ workRoutes.post('/helper-payments', async (c) => {
 workRoutes.get('/helper-payments', async (c) => {
   const q = c.req.query(); const w = ['p.owner_id = ?']; const a: unknown[] = [uid(c as any)];
   if (q.helper_id) { w.push('p.helper_id = ?'); a.push(q.helper_id); }
-  if (q.from) { w.push('p.paid_date >= ?'); a.push(q.from); }
-  if (q.to) { w.push('p.paid_date <= ?'); a.push(q.to); }
+  if (qDate(q.from)) { w.push('p.paid_date >= ?'); a.push(qDate(q.from)); }
+  if (qDate(q.to)) { w.push('p.paid_date <= ?'); a.push(qDate(q.to)); }
   const rows = await c.env.DB.prepare(
     `SELECT p.*, h.full_name AS helper_name FROM helper_payments p JOIN helpers h ON h.id = p.helper_id AND h.owner_id = p.owner_id
       WHERE ${w.join(' AND ')} ORDER BY p.paid_date DESC, p.created_at DESC LIMIT 500`).bind(...a).all();
@@ -371,9 +371,9 @@ workRoutes.post('/helper-payments/:id/void', async (c) => {
 /** Amount due per helper for completed workdays in the period: due − payments = outstanding. */
 workRoutes.get('/helper-payments/summary', async (c) => {
   const q = c.req.query(); const cur = c.get('user').profile.currency;
-  const rows = await helperPayables(c.env.DB, uid(c as any), cur, { from: q.from, to: q.to });
+  const rows = await helperPayables(c.env.DB, uid(c as any), cur, { from: qDate(q.from), to: qDate(q.to) });
   const helpers = rows.map((r) => ({ ...r, payment_status: payStatus(r.due_cents, r.paid_cents) }));
   const totals = helpers.reduce((t, r) => ({ due_cents: t.due_cents + r.due_cents, paid_cents: t.paid_cents + r.paid_cents, outstanding_cents: t.outstanding_cents + r.outstanding_cents }), { due_cents: 0, paid_cents: 0, outstanding_cents: 0 });
-  return c.json({ currency: cur, from: q.from ?? null, to: q.to ?? null, helpers, totals });
+  return c.json({ currency: cur, from: qDate(q.from) ?? null, to: qDate(q.to) ?? null, helpers, totals });
 });
 export { parseWith, mulCents };

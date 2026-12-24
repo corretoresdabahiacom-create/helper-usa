@@ -65,6 +65,8 @@ export function clientIp(c: { req: { header(n: string): string | undefined } }):
 
 // ───── validation helpers ─────
 export const dateStr = z.string().refine(isDateStr, 'invalid_date');
+/** Validated optional YYYY-MM-DD query parameter (400 instead of echoing arbitrary text). */
+export function qDate(v: string | undefined): string | undefined { if (v === undefined || v === '') return undefined; if (!isDateStr(v)) throw new HttpError(400, 'invalid_date'); return v; }
 export const moneyStr = z.string().transform((s, ctx) => {
   try { return parseMoney(s); } catch { ctx.addIssue({ code: 'custom', message: 'invalid_amount' }); return z.NEVER; }
 });
@@ -216,6 +218,9 @@ export const csrfGuard: MiddlewareHandler<{ Bindings: Env }> = async (c, next) =
   const m = c.req.method;
   if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
     if (c.req.header('x-hc-csrf') !== '1') throw new HttpError(403, 'csrf_failed');
+    // Bodies must be JSON or multipart (attachments): rejects text/plain & form posts that skip CORS preflight.
+    const ct = (c.req.header('content-type') ?? '').toLowerCase();
+    if (ct && !ct.startsWith('application/json') && !ct.startsWith('multipart/form-data') && c.req.header('content-length') !== '0') throw new HttpError(415, 'unsupported_media_type');
     const origin = c.req.header('origin');
     if (origin) {
       const allowed = new Set([new URL(c.req.url).origin]);

@@ -325,4 +325,17 @@ describe('uploads and browser-facing hygiene', () => {
   it('rejects oversized JSON bodies and describes devices without fingerprinting', () => {
     expect(describeDevice(CHROME_WIN).label).toBe('Chrome · Windows'); expect(describeDevice('').label).toBe('Browser · Unknown OS');
   });
+  // Regression tests for findings of scripts/pentest.mjs (hardening round).
+  it('pentest: rejects non-JSON mutation bodies (text/plain simple-request CSRF) with 415', async () => {
+    const env = makeEnv(); const { c } = await signup(env);
+    const r = await c.call('PATCH', '/api/profile', undefined, { raw: true, headers: { 'content-type': 'text/plain' } });
+    expect(r.status).toBe(415);
+    const ok = await c.call('PATCH', '/api/profile', { full_name: 'Still Works' }); expect(ok.status).toBe(200);
+  });
+  it('pentest: query dates are validated, never echoed back', async () => {
+    const env = makeEnv(); const { c } = await signup(env);
+    for (const p of ['/api/work/workdays?from=%27%20UNION%20SELECT', '/api/finance/receivables?to=x', '/api/finance/expenses?from=2026-13-45', '/api/work/helper-payments?from=abc'])
+      expect((await c.call('GET', p)).status).toBe(400);
+    expect((await c.call('GET', '/api/work/workdays?from=2026-01-01&to=2026-12-31')).status).toBe(200);
+  });
 });

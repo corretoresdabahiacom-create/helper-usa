@@ -18,6 +18,7 @@
     "deploy:staging": "npm run build && wrangler deploy --env staging",
     "deploy": "npm run build && wrangler deploy",
     "e2e": "bash e2e/run.sh",
+    "pentest": "node scripts/pentest.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
     "backup-drill": "node scripts/backup-drill.mjs"
   },
