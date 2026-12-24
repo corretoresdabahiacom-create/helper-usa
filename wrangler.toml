@@ -3,6 +3,10 @@ main = "src/worker/index.ts"
 compatibility_date = "2025-01-15"
 compatibility_flags = ["nodejs_compat"]
 
+# Builds the SPA before every deploy (Cloudflare Git builds only run `wrangler deploy`).
+[build]
+command = "npm run build"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
